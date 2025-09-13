@@ -194,9 +194,9 @@ function [V, nr, nre] = lcon2vert(A, b, Aeq, beq, TOL, checkbounds, options)
         bbb = b;
     end
 
-    ambient_dim = size(AAA, 2);
+    null_space_dim = size(AAA, 2);
   
-    if ambient_dim == 1 % Special case
+    if null_space_dim == 1 % Special case
         
         idx_ub = sign(AAA) ==  1;
         idx_lb = sign(AAA) == -1;

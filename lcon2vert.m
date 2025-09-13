@@ -117,7 +117,7 @@ function [V, nr, nre] = lcon2vert(A, b, Aeq, beq, TOL, checkbounds, options)
     [Aeq, beq] = rownormalize(Aeq, beq);
 
     if is_equality_constrained && nargout > 2
-        [~, nre] = lindep([Aeq, beq].',TOL); 
+        [~, nre] = lindep([Aeq, beq].', TOL); 
             
         if ~isempty(nre) % Reduce the equality constraints
             Aeq = Aeq(nre,:);
@@ -416,8 +416,8 @@ function [V, nr] = con2vert(A, b, TOL, checkbounds)
     k = convhulln(D);
     nr = unique(k(:));
     
-    G  = zeros(size(k, 1),dim);
-    ee = ones(size(k, 2),1);
+    G  = zeros(size(k, 1), dim);
+    ee = ones(size(k, 2), 1);
     discard = false( 1, size(k, 1) );
     
     for ix = 1:size(k, 1) % 02/17/2012 - modified
@@ -449,7 +449,7 @@ function [c, fval] = Initializer1(TOL, A, b, c, maxIter)
     thresh = -10*max(eps(b));
     
     if nargin > 4
-        [c, fval] = fminsearch(@(x) max([thresh; A*x-b]), c, optimset('MaxIter',maxIter));
+        [c, fval] = fminsearch(@(x) max([thresh; A*x-b]), c, optimset('MaxIter', maxIter));
     else
         [c, fval] = fminsearch(@(x) max([thresh; A*x-b]), c); 
     end
@@ -467,7 +467,7 @@ function c = Initializer2(TOL, A, b, c)
     Aaugt = Aaug.';
     
     M = Aaugt*Aaug;
-    C = sum(abs(M),2);
+    C = sum(abs(M), 2);
     C(C <= 0) = min(C(C > 0));
     
     slack = b-A*c;
@@ -541,7 +541,7 @@ function [r, idx, Xsub] = lindep(X, tol)
 
     
     if nargout > 2
-        Xsub = X(:,idx);                      
+        Xsub = X(:, idx);                      
     end    
 end                 
 
@@ -557,7 +557,7 @@ function [A, b] = rownormalize(A, b)
  
     normsA = sqrt(sum(A.^2, 2));
     idx = normsA > 0;
-    A(idx,:) = bsxfun(@rdivide, A(idx,:),normsA(idx));
+    A(idx,:) = bsxfun(@rdivide, A(idx,:), normsA(idx));
     b(idx) = b(idx)./normsA(idx);       
 
     assert(size(A, 1) == size(b, 1), "rownormalize(): The size of A and b must match after normalization.");

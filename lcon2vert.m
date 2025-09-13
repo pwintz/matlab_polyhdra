@@ -117,7 +117,7 @@ function [V, nr, nre] = lcon2vert(A, b, Aeq, beq, TOL, checkbounds, options)
     [Aeq, beq] = rownormalize(Aeq, beq);
 
     if is_equality_constrained && nargout > 2
-        [discard, nre] = lindep([Aeq, beq].',TOL);  %#ok < ASGLU >
+        [~, nre] = lindep([Aeq, beq].',TOL); 
             
         if ~isempty(nre) % Reduce the equality constraints
             Aeq = Aeq(nre,:);
@@ -176,7 +176,6 @@ function [V, nr, nre] = lcon2vert(A, b, Aeq, beq, TOL, checkbounds, options)
                 nre = (1:nn).'; % Equality constraints determine everything. 
                 nr = []; % All inequality constraints are therefore redundant.             
                 return
-            
             end
         end
 
@@ -187,6 +186,7 @@ function [V, nr, nre] = lcon2vert(A, b, Aeq, beq, TOL, checkbounds, options)
     end
 
     if is_equality_constrained
+        % If there are equality constraints, then we modify the inequality constraints to be constraints on the null space of A_eq 
         AAA = A * Neq;
         bbb = b - A*x0;
     else % No equality constraints.
@@ -217,7 +217,7 @@ function [V, nr, nre] = lcon2vert(A, b, Aeq, beq, TOL, checkbounds, options)
             return
             
         elseif ~isfinite(ub) || ~isfinite(lb)
-            error('Non-bounding constraints detected. (Consider box constraints on variables.)');
+            error('Non-bounding constraints detected along 1-dimension. (Consider box constraints on variables.)');
         end
         
         Zt = [lb;ub];
@@ -333,10 +333,10 @@ function [V, nr] = con2vert(A, b, TOL, checkbounds)
         end
 
         if ~approxinpoly(slack, TOL)
-                % error('Unable to locate a point near the interior of the feasible region.')
-                V = [];
-                nr = [];
-                return
+            % error('Unable to locate a point near the interior of the feasible region.')
+            V = [];
+            nr = [];
+            return
         end
 
         if ~strictinpoly(slack, TOL) % Added 02/17/2012 to handle initializers too close to polytope surface
@@ -351,7 +351,7 @@ function [V, nr] = con2vert(A, b, TOL, checkbounds)
 
             % For each inequality constraint where the slack is essentially zero, they are added as equality constraints.
             Amod(is_slack_zero,:) = []; 
-            bmod(is_slack_zero)  = [];
+            bmod(is_slack_zero)   = [];
 
             Aeq = A(is_slack_zero,:); % pick the nearest face to c
             beq = b(is_slack_zero);
@@ -389,11 +389,11 @@ function [V, nr] = con2vert(A, b, TOL, checkbounds)
             end      
 
             Aeq2 = null(aa(idx,:)).';
-            beq2 = Aeq2*c;  % find intersection of polytope with line through facet centroid.
+            beq2 = Aeq2*c; % find intersection of polytope with line through facet centroid.
 
             linetips = polyhedron.lcon2vert(A, b, Aeq2, beq2, TOL, 1);
 
-            if size(linetips, 1)< 2
+            if size(linetips, 1) < 2
                 warning('Failed to identify line segment through interior.');
                 warning('Possibly {x: Aeq*x = beq} has weak intersection with interior({x: Ax <= b}).');
             end
@@ -436,7 +436,7 @@ function [V, nr] = con2vert(A, b, TOL, checkbounds)
     
     V = bsxfun(@plus, G, c.'); 
     
-    [discard, I] = unique( round(V*1e6),'rows');
+    [discard, I] = unique(round(V*1e6), 'rows');
     V = V(I,:);
     
 return
@@ -449,14 +449,11 @@ function [c, fval] = Initializer1(TOL, A, b, c, maxIter)
     thresh = -10*max(eps(b));
     
     if nargin > 4
-     [c, fval] = fminsearch(@(x) max([thresh;A*x-b]), c, optimset('MaxIter',maxIter));
+        [c, fval] = fminsearch(@(x) max([thresh; A*x-b]), c, optimset('MaxIter',maxIter));
     else
-     [c, fval] = fminsearch(@(x) max([thresh;A*x-b]), c); 
+        [c, fval] = fminsearch(@(x) max([thresh; A*x-b]), c); 
     end
     
-return          
-
-
 end
 
 function c = Initializer2(TOL, A, b, c)
@@ -468,7 +465,6 @@ function c = Initializer2(TOL, A, b, c)
     Ap = pinv(A);        
     Aaug = speye(mm)-A*Ap;
     Aaugt = Aaug.';
-
     
     M = Aaugt*Aaug;
     C = sum(abs(M),2);
@@ -495,14 +491,13 @@ function c = Initializer2(TOL, A, b, c)
            IterThresh = IterThresh+maxIter;
        end          
 
-    s = s-Aaugt*(Aaug*(s-b))./C;   
-    s(s< 0) = 0;
+        s = s-Aaugt*(Aaug*(s-b))./C;   
+        s(s< 0) = 0;
 
-
-    c = Ap*(b-s);
-    % slack = b-A*c;
-    % relres = norm(slack)/relto;
-    % if all(0 < slack, 1)||relres < 1e-6||ii == maxIter, break;  end
+        c = Ap*(b-s);
+        % slack = b-A*c;
+        % relres = norm(slack)/relto;
+        % if all(0 < slack, 1)||relres < 1e-6||ii == maxIter, break;  end
     end
 end
 

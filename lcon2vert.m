@@ -1,4 +1,4 @@
-function [V,nr,nre]=lcon2vert(A,b,Aeq,beq,TOL,checkbounds, options)
+function [V, nr, nre] = lcon2vert(A, b, Aeq, beq, TOL, checkbounds, options)
 % An extension of Michael Kleder's con2vert function, used for finding the 
 % vertices of a bounded polyhedron in R^n, given its representation as a set
 % of linear constraints. This wrapper extends the capabilities of con2vert to
@@ -7,7 +7,7 @@ function [V,nr,nre]=lcon2vert(A,b,Aeq,beq,TOL,checkbounds, options)
 % 
 % SYNTAX:
 %
-%  [V,nr,nre]=lcon2vert(A,b,Aeq,beq,TOL)
+%  [V, nr, nre] = lcon2vert(A, b, Aeq, beq, TOL)
 %
 % The rows of the N x n matrix V are a series of N vertices of the polyhedron
 % in R^n, defined by the linear constraints
@@ -15,23 +15,23 @@ function [V,nr,nre]=lcon2vert(A,b,Aeq,beq,TOL,checkbounds, options)
 %   A*x  <= b
 %   Aeq*x = beq
 %
-% By default, Aeq=beq=[], implying no equality constraints. The output "nr"
+% By default, Aeq = beq = [], implying no equality constraints. The output "nr"
 % lists non-redundant inequality constraints, and "nre" lists non-redundant 
 % equality constraints.
 %
 % The optional TOL argument is a tolerance used for both rank-estimation and 
-% for testing feasibility of the equality constraints. Default=1e-10. 
-% The default can also be obtained by passing TOL=[];
+% for testing feasibility of the equality constraints. Default = 1e-10. 
+% The default can also be obtained by passing TOL = [];
 %
-% NOTE: It is important that the region specified by the inequality system A*x<=b
-% have non-zero volume in R^n. For example, A=b=[1;-1] is not legal input data, 
-% because the only solution to A*x<=b is x=1, which has zero volume in R^1. The
+% NOTE: It is important that the region specified by the inequality system A*x <= b
+% have non-zero volume in R^n. For example, A = b = [1;-1] is not legal input data, 
+% because the only solution to A*x <= b is x = 1, which has zero volume in R^1. The
 % proper way to express a zero-volume region is with the addition of
-% equality constraint data, as for example Aeq=1, beq=1, A=1,b=100.
+% equality constraint data, as for example Aeq = 1, beq = 1, A = 1, b = 100.
 %
 % EXAMPLE: 
 %
-% The 3D region defined by x+y+z=1, x>=0, y>=0, z>=0
+% The 3D region defined by x+y+z = 1, x >= 0, y >= 0, z >= 0
 % is described by the following constraint data.
 %
 %     A =
@@ -58,7 +58,7 @@ function [V,nr,nre]=lcon2vert(A,b,Aeq,beq,TOL,checkbounds, options)
 %         0.5774
 %
 %
-%  >> V=lcon2vert(A,b,Aeq,beq)
+%  >> V = lcon2vert(A, b, Aeq, beq)
 %
 %         V =
 % 
@@ -100,33 +100,33 @@ function [V,nr,nre]=lcon2vert(A,b,Aeq,beq,TOL,checkbounds, options)
         error('Since argument Aeq specified, beq must also be specified');
     end
     
-    nn=max(size(A,2)*~isempty(A), size(Aeq,2)*~isempty(Aeq));
+    nn = max(size(A, 2)*~isempty(A), size(Aeq, 2)*~isempty(Aeq));
 
     if ~isempty(A) && ~isempty(Aeq)
-        assert(size(A,2) == size(Aeq,2), 'size(A)=%s and size(Aeq)=%s must have the same number of columns if both non-empty', mat2str(size(A)), mat2str(size(Aeq)));
+        assert(size(A, 2) == size(Aeq, 2), 'size(A) = %s and size(Aeq) = %s must have the same number of columns if both non-empty', mat2str(size(A)), mat2str(size(Aeq)));
     end
     
     is_inequality_constrained = ~isempty(A);  
     is_equality_constrained   = ~isempty(Aeq);
 
     if options.verbose 
-        pwintz.strings.format("is_inequality_constrained=%d, is_equality_constrained=%d. A=%.2f, Aeq=%.2f", is_inequality_constrained, is_equality_constrained, A, Aeq)
+        pwintz.strings.format("is_inequality_constrained = %d, is_equality_constrained = %d. A = %.2f, Aeq = %.2f", is_inequality_constrained, is_equality_constrained, A, Aeq)
     end
 
-    [A,b]     = rownormalize(A,b);
-    [Aeq,beq] = rownormalize(Aeq,beq);
+    [A, b]     = rownormalize(A, b);
+    [Aeq, beq] = rownormalize(Aeq, beq);
 
-    if is_equality_constrained && nargout>2
-        [discard,nre]=lindep([Aeq,beq].',TOL);  %#ok<ASGLU>
+    if is_equality_constrained && nargout > 2
+        [discard, nre] = lindep([Aeq, beq].',TOL);  %#ok < ASGLU >
             
         if ~isempty(nre) % Reduce the equality constraints
-            Aeq=Aeq(nre,:);
-            beq=beq(nre);
+            Aeq = Aeq(nre,:);
+            beq = beq(nre);
         else    
             if options.verbose 
-                disp("Setting is_equality_constrained=false because all of the equality constraints were redundant.");
+                disp("Setting is_equality_constrained = false because all of the equality constraints were redundant.");
             end
-            is_equality_constrained=false;
+            is_equality_constrained = false;
         end
     end
         
@@ -145,26 +145,26 @@ function [V,nr,nre]=lcon2vert(A,b,Aeq,beq,TOL,checkbounds, options)
             if options.verbose 
                 disp("The inequality constraints were infeasible because the least squares solution x to A_eq*x = b_eq is not a solution to A_eq * x = b_eq (within tolerance).");
             end
-            nre=[]; 
-            nr=[]; % All constraints redundant for empty polytopes
-            V=[]; 
+            nre = []; 
+            nr  = []; % All constraints redundant for empty polytopes
+            V   = []; 
             return;
         end
 
         % Find an othonormal basis for the null space of A_eq, using SVD. 
         % If the null space is empty, then A_eq is full column rank, so 
-        Neq=null(Aeq);  
+        Neq = null(Aeq);  
 
         if isempty(Neq)
             
-            if is_inequality_constrained && ~all(A*x0<=b)
+            if is_inequality_constrained && ~all(A*x0 <= b)
                 if options.verbose 
                     disp("The equality constraints permit a single point, but that point does not satisfy the inequality constraints.");
                 end
                 
-                nre=[]; 
-                nr =[]; % All constraints redundant for empty polytopes
-                V  =[]; 
+                nre = []; 
+                nr = []; % All constraints redundant for empty polytopes
+                V  = []; 
                 return;              
                 
             else % inequality constraints all satisfied, including vacuously
@@ -172,9 +172,9 @@ function [V,nr,nre]=lcon2vert(A,b,Aeq,beq,TOL,checkbounds, options)
                     disp("The equality constraints permit a single point and that point satisfies the inequality constraints.");
                 end
 
-                V=x0(:).'; 
-                nre=(1:nn).'; % Equality constraints determine everything. 
-                nr=[]; % All inequality constraints are therefore redundant.             
+                V = x0(:).'; 
+                nre = (1:nn).'; % Equality constraints determine everything. 
+                nr = []; % All inequality constraints are therefore redundant.             
                 return
             
             end
@@ -194,69 +194,69 @@ function [V,nr,nre]=lcon2vert(A,b,Aeq,beq,TOL,checkbounds, options)
         bbb = b;
     end
 
-    ambient_dim = size(AAA,2);
+    ambient_dim = size(AAA, 2);
   
     if ambient_dim == 1 % Special case
         
-        idx_ub=sign(AAA) ==  1;
-        idx_lb=sign(AAA) == -1;
-        idx_0=sign(AAA) ==  0;
+        idx_ub = sign(AAA) ==  1;
+        idx_lb = sign(AAA) == -1;
+        idx_0 = sign(AAA) ==  0;
 
-        Q=bbb./AAA;
-        U=Q; 
-        U(~idx_ub)=inf;
-        L=Q;
-        L(~idx_lb)=-inf;
+        Q = bbb./AAA;
+        U = Q; 
+        U(~idx_ub) = inf;
+        L = Q;
+        L(~idx_lb) = -inf;
         
-        [ub,uloc]=min(U);
-        [lb,lloc]=max(L);
+        [ub, uloc] = min(U);
+        [lb, lloc] = max(L);
         
-        if ~all(bbb(idx_0)>=0) || ub<lb % infeasible
+        if ~all(bbb(idx_0)>= 0) || ub < lb % infeasible
             
-            V=[]; nr=[]; nre=[];
+            V = []; nr = []; nre = [];
             return
             
         elseif ~isfinite(ub) || ~isfinite(lb)
             error('Non-bounding constraints detected. (Consider box constraints on variables.)');
         end
         
-        Zt=[lb;ub];
+        Zt = [lb;ub];
         
-        if nargout>1
-            nr=unique([lloc,uloc]); 
-            nr=nr(:);
+        if nargout > 1
+            nr = unique([lloc, uloc]); 
+            nr = nr(:);
         end
       
     else    
         
-        if nargout>1
-            [Zt,nr]=con2vert(AAA,bbb,TOL,checkbounds);
+        if nargout > 1
+            [Zt, nr] = con2vert(AAA, bbb, TOL, checkbounds);
         else
-            Zt=con2vert(AAA,bbb,TOL,checkbounds); 
+            Zt = con2vert(AAA, bbb, TOL, checkbounds); 
         end
     
     end
         
     if is_equality_constrained && ~isempty(Zt)
-        V=bsxfun(@plus, Zt*Neq.', x0(:).'); 
+        V = bsxfun(@plus, Zt*Neq.', x0(:).'); 
     else
-        V=Zt;
+        V = Zt;
     end
 
     if isempty(V)
-        nr=[]; nre=[]; 
+        nr = []; nre = []; 
     end
   
 end
 
-function [V,nr] = con2vert(A,b,TOL,checkbounds)
+function [V, nr] = con2vert(A, b, TOL, checkbounds)
 % CON2VERT - convert a convex set of constraint inequalities into the set
 %            of vertices at the intersections of those inequalities;i.e.,
 %            solve the "vertex enumeration" problem. Additionally,
 %            identify redundant entries in the list of inequalities.
 % 
-% V = con2vert(A,b)
-% [V,nr] = con2vert(A,b)
+% V = con2vert(A, b)
+% [V, nr] = con2vert(A, b)
 % 
 % Converts the polytope (convex polygon, polyhedron, etc.) defined by the
 % system of inequalities A*x <= b into a list of vertices V. Each ROW
@@ -306,36 +306,36 @@ function [V,nr] = con2vert(A,b,TOL,checkbounds)
         
     end
     
-    dim=size(A,2);
+    dim = size(A, 2);
     
     %%% Matt J initialization
-    if strictinpoly(b,TOL)  
-        c=zeros(dim,1);
+    if strictinpoly(b, TOL)  
+        c = zeros(dim, 1);
     else
-        slackfun= @(c) b - A*c;
+        slackfun = @(c) b - A*c;
 
         % Initializer0
         % Use the pseudoinverse A to find the least squares solution to A*x = b.
         c = pinv(A)*b; % 02/17/2012 -replaced with pinv()
         slack = slackfun(c);
 
-        if ~approxinpoly(slack,TOL) % Initializer1
-            c=Initializer1(TOL,A,b,c);
-            slack=slackfun(c);
-        end
-
-        if  ~approxinpoly(slack,TOL)  % Attempt refinement
-            % disp('It is unusually difficult to find an interior point of your polytope. This may take some time... ');
-
-            c=Initializer2(TOL,A,b,c);
-            %[c,fval]=Initializer1(TOL,A,b,c,10000);
+        if ~approxinpoly(slack, TOL) % Initializer1
+            c = Initializer1(TOL, A, b, c);
             slack = slackfun(c);
         end
 
-        if ~approxinpoly(slack,TOL)
+        if  ~approxinpoly(slack, TOL)  % Attempt refinement
+            % disp('It is unusually difficult to find an interior point of your polytope. This may take some time... ');
+
+            c = Initializer2(TOL, A, b, c);
+            %[c, fval] = Initializer1(TOL, A, b, c, 10000);
+            slack = slackfun(c);
+        end
+
+        if ~approxinpoly(slack, TOL)
                 % error('Unable to locate a point near the interior of the feasible region.')
-                V =[];
-                nr=[];
+                V = [];
+                nr = [];
                 return
         end
 
@@ -350,11 +350,11 @@ function [V,nr] = con2vert(A,b,TOL,checkbounds)
             bmod = b; 
 
             % For each inequality constraint where the slack is essentially zero, they are added as equality constraints.
-            Amod(is_slack_zero,:)=[]; 
-            bmod(is_slack_zero)  =[];
+            Amod(is_slack_zero,:) = []; 
+            bmod(is_slack_zero)  = [];
 
-            Aeq=A(is_slack_zero,:); % pick the nearest face to c
-            beq=b(is_slack_zero);
+            Aeq = A(is_slack_zero,:); % pick the nearest face to c
+            beq = b(is_slack_zero);
 
             % A_ineq_face = A(~is_slack_zero, :);
             % b_ineq_face = b(~is_slack_zero);
@@ -362,9 +362,9 @@ function [V,nr] = con2vert(A,b,TOL,checkbounds)
             % beq_face = [beq; b(~is_slack_zero)];
             % faceVertices = polyhedron.lcon2vert(A_ineq_face, b_ineq_face, Aeq_face, beq_face, TOL, true);
 
-            faceVertices = polyhedron.lcon2vert(Amod,bmod,Aeq,beq, TOL, true);
+            faceVertices = polyhedron.lcon2vert(Amod, bmod, Aeq, beq, TOL, true);
             if isempty(faceVertices)
-                error('Something''s wrong. Couldn''t find face vertices with relative tolerance %.2g (abs_tolerance=%.2g). Possibly polyhedron is unbounded. Amod=%s, bmod=%s, is_slack_zero=%s.', TOL, abs_tolerance, mat2str(Amod), mat2str(bmod), mat2str(is_slack_zero));
+                error("lcon2vert:FACE_VERTS_NOT_FOUND", 'Something''s wrong. Couldn''t find face vertices with relative tolerance %.2g (abs_tolerance = %.2g). Possibly polyhedron is unbounded. Amod = %s, bmod = %s, is_slack_zero = %s.', TOL, abs_tolerance, mat2str(Amod), mat2str(bmod), mat2str(is_slack_zero));
             end
 
             c     = faceVertices(1,:).';  % Take any vertex - find local recession cone vector
@@ -373,37 +373,37 @@ function [V,nr] = con2vert(A,b,TOL,checkbounds)
             abs_tolerance = max(abs(slack))*TOL;
             is_slack_zero = (abs(slack) <= abs_tolerance);
 
-            Asub=A(is_slack_zero,:); 
-            bsub=b(is_slack_zero,:);
+            Asub = A(is_slack_zero,:); 
+            bsub = b(is_slack_zero,:);
 
             [aa, bb, aaeq, bbeq] = vert2lcon(Asub);
-            aa=[aa; aaeq; -aaeq];
-            bb=[bb; bbeq; -bbeq];
+            aa = [aa; aaeq; -aaeq];
+            bb = [bb; bbeq; -bbeq];
 
             clear aaeq bbeq;
 
-            [bmin,idx]=min(bb);
+            [bmin, idx] = min(bb);
 
-            if bmin>=-TOL
-                warning('Something''s wrong. We should have found a recession vector (bb<0).');
+            if bmin >= -TOL
+                warning('Something''s wrong. We should have found a recession vector (bb < 0).');
             end      
 
-            Aeq2=null(aa(idx,:)).';
-            beq2=Aeq2*c;  % find intersection of polytope with line through facet centroid.
+            Aeq2 = null(aa(idx,:)).';
+            beq2 = Aeq2*c;  % find intersection of polytope with line through facet centroid.
 
-            linetips = polyhedron.lcon2vert(A,b,Aeq2,beq2,TOL,1);
+            linetips = polyhedron.lcon2vert(A, b, Aeq2, beq2, TOL, 1);
 
-            if size(linetips,1)<2
+            if size(linetips, 1)< 2
                 warning('Failed to identify line segment through interior.');
-                warning('Possibly {x: Aeq*x=beq} has weak intersection with interior({x: Ax<=b}).');
+                warning('Possibly {x: Aeq*x = beq} has weak intersection with interior({x: Ax <= b}).');
             end
 
-            lineCentroid=mean(linetips);% Relies on boundedness
+            lineCentroid = mean(linetips);% Relies on boundedness
 
             clear aa bb;
 
-            c=lineCentroid(:);
-            slack=slackfun(c);
+            c = lineCentroid(:);
+            slack = slackfun(c);
         end
 
         b = slack;
@@ -411,47 +411,47 @@ function [V,nr] = con2vert(A,b,TOL,checkbounds)
     %%% end Matt J initialization
     
     
-    D=bsxfun(@rdivide,A,b); 
+    D = bsxfun(@rdivide, A, b); 
     
     k = convhulln(D);
     nr = unique(k(:));
     
-    G  = zeros(size(k,1),dim);
-    ee=ones(size(k,2),1);
-    discard=false( 1, size(k,1) );
+    G  = zeros(size(k, 1),dim);
+    ee = ones(size(k, 2),1);
+    discard = false( 1, size(k, 1) );
     
-    for ix = 1:size(k,1) % 02/17/2012 - modified
+    for ix = 1:size(k, 1) % 02/17/2012 - modified
         
         F = D(k(ix,:),:);
-        if lindep(F,TOL)<dim
-            discard(ix)=1;
+        if lindep(F, TOL)< dim
+            discard(ix) = 1;
             continue; 
         end
 
-        G(ix,:)=F\ee;
+        G(ix,:) = F\ee;
         
     end
     
-    G(discard,:)=[];
+    G(discard,:) = [];
     
     V = bsxfun(@plus, G, c.'); 
     
-    [discard, I]=unique( round(V*1e6),'rows');
-    V=V(I,:);
+    [discard, I] = unique( round(V*1e6),'rows');
+    V = V(I,:);
     
 return
 
 
 end
 
-function [c,fval]=Initializer1(TOL, A,b,c,maxIter)
+function [c, fval] = Initializer1(TOL, A, b, c, maxIter)
        
-    thresh=-10*max(eps(b));
+    thresh = -10*max(eps(b));
     
-    if nargin>4
-     [c,fval]=fminsearch(@(x) max([thresh;A*x-b]), c, optimset('MaxIter',maxIter));
+    if nargin > 4
+     [c, fval] = fminsearch(@(x) max([thresh;A*x-b]), c, optimset('MaxIter',maxIter));
     else
-     [c,fval]=fminsearch(@(x) max([thresh;A*x-b]), c); 
+     [c, fval] = fminsearch(@(x) max([thresh;A*x-b]), c); 
     end
     
 return          
@@ -459,62 +459,62 @@ return
 
 end
 
-function c=Initializer2(TOL,A,b,c)
+function c = Initializer2(TOL, A, b, c)
     
-    maxIter=100000;
+    maxIter = 100000;
  
-    [mm,nn]=size(A);
+    [mm, nn] = size(A);
     
-    Ap=pinv(A);        
-    Aaug=speye(mm)-A*Ap;
-    Aaugt=Aaug.';
+    Ap = pinv(A);        
+    Aaug = speye(mm)-A*Ap;
+    Aaugt = Aaug.';
 
     
-    M=Aaugt*Aaug;
-    C=sum(abs(M),2);
-    C(C<=0)=min(C(C>0));
+    M = Aaugt*Aaug;
+    C = sum(abs(M),2);
+    C(C <= 0) = min(C(C > 0));
     
-    slack=b-A*c;
-    slack(slack<0)=0;
+    slack = b-A*c;
+    slack(slack < 0) = 0;
      
-    %     relto=norm(b);
-    %     relto =relto + (relto==0); 
+    %     relto = norm(b);
+    %     relto = relto + (relto == 0); 
     %     
-    %      relres=norm(A*c-b)/relto;
+    %      relres = norm(A*c-b)/relto;
 
      
-    IterThresh=maxIter; 
-    s=slack; 
-    ii=0;
-    % for ii=1:maxIter
+    IterThresh = maxIter; 
+    s = slack; 
+    ii = 0;
+    % for ii = 1:maxIter
     while ii <= 2*maxIter % HARDCODE
         
-       ii=ii+1; 
-       if ii>IterThresh
+       ii = ii+1; 
+       if ii > IterThresh
            % warning 'This is taking a lot of iterations'
-           IterThresh=IterThresh+maxIter;
+           IterThresh = IterThresh+maxIter;
        end          
 
-    s=s-Aaugt*(Aaug*(s-b))./C;   
-    s(s<0)=0;
+    s = s-Aaugt*(Aaug*(s-b))./C;   
+    s(s< 0) = 0;
 
 
-    c=Ap*(b-s);
-    % slack=b-A*c;
-    % relres=norm(slack)/relto;
-    % if all(0<slack,1)||relres<1e-6||ii==maxIter, break;  end
+    c = Ap*(b-s);
+    % slack = b-A*c;
+    % relres = norm(slack)/relto;
+    % if all(0 < slack, 1)||relres < 1e-6||ii == maxIter, break;  end
     end
 end
 
-function [r,idx,Xsub]=lindep(X,tol)
+function [r, idx, Xsub] = lindep(X, tol)
 % Extract a linearly independent set of columns of a given matrix X
 %
-%    [r,idx,Xsub]=lindep(X)
+%    [r, idx, Xsub] = lindep(X)
 %
 % in:
 %
 %  X: The given input matrix
-%  tol: A rank estimation tolerance. Default=1e-10
+%  tol: A rank estimation tolerance. Default = 1e-10
 %
 % out:
 %
@@ -524,34 +524,35 @@ function [r,idx,Xsub]=lindep(X,tol)
 
     if ~nnz(X) % X has no non-zeros and hence no independent columns
         
-        Xsub=[]; idx=[];
+        Xsub = []; 
+        idx  = [];
         return
     end
 
-    if nargin<2
-        tol=1e-10;
+    if nargin < 2
+        tol = 1e-10;
     end
-    [Q, R, E] = qr(X,0); 
+    [Q, R, E] = qr(X, 0); 
     
     diagr = abs(diag(R));
 
     % Rank estimation
     r = find(diagr >= tol*diagr(1), 1, 'last'); % rank estimation
 
-    if nargout>1
-        idx=sort(E(1:r));
-        idx=idx(:);
+    if nargout > 1
+        idx = sort(E(1:r));
+        idx = idx(:);
     end
 
     
-    if nargout>2
-        Xsub=X(:,idx);                      
+    if nargout > 2
+        Xsub = X(:,idx);                      
     end    
 end                 
 
      
-function [A,b] = rownormalize(A,b)
-    % Modifies A,b data pair so that norm of rows of A is either 0 or 1
+function [A, b] = rownormalize(A, b)
+    % Modifies A, b data pair so that norm of rows of A is either 0 or 1
  
     if isempty(A)
         return; 
@@ -559,37 +560,37 @@ function [A,b] = rownormalize(A,b)
 
     assert(size(A, 1) == size(b, 1), "rownormalize(): The size of A and b must match (before normalization).");
  
-    normsA=sqrt(sum(A.^2,2));
-    idx=normsA>0;
-    A(idx,:)=bsxfun(@rdivide,A(idx,:),normsA(idx));
-    b(idx)=b(idx)./normsA(idx);       
+    normsA = sqrt(sum(A.^2, 2));
+    idx = normsA > 0;
+    A(idx,:) = bsxfun(@rdivide, A(idx,:),normsA(idx));
+    b(idx) = b(idx)./normsA(idx);       
 
     assert(size(A, 1) == size(b, 1), "rownormalize(): The size of A and b must match after normalization.");
 
 end
 
-function tf = approxinpoly(s,TOL)
-    smax=max(s);
+function tf = approxinpoly(s, TOL)
+    smax = max(s);
 
-    if smax<=0
-        tf=false; 
+    if smax <= 0
+        tf = false; 
         return 
     end
 
-    tf=all(s>=-smax*TOL);
+    tf = all(s >= -smax*TOL);
 
 end
 
-function tf=strictinpoly(s,TOL)
+function tf = strictinpoly(s, TOL)
         
-    smax=max(s);
+    smax = max(s);
 
-    if smax<=0
-        tf=false; 
+    if smax <= 0
+        tf = false; 
         return 
     end
 
-    tf=all(s>=smax*TOL);
+    tf = all(s >= smax*TOL);
 end
      
          

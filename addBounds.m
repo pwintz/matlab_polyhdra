@@ -41,8 +41,8 @@ function [A,b,Aeq,beq]=addBounds(A0,b0,Aeq0,beq0,lb,ub)
 %         beq =
 % 
 %              1
-
-
+% 
+% See also: lcon2vert qlcon2vert vert2lcon 
 
 
   %%%%begin parsing

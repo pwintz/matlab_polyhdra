@@ -52,6 +52,8 @@ function [A,b,Aeq,beq]=vert2lcon(V,tol)
 % 
 %         0.5774
 % 
+% 
+% See also: lcon2vert qlcon2vert
 
   %%initial stuff
   

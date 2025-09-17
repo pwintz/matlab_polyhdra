@@ -200,7 +200,7 @@ function [V, nr, nre] = lcon2vert(A, b, Aeq, beq, TOL, checkbounds, options)
         
         idx_ub = sign(AAA) ==  1;
         idx_lb = sign(AAA) == -1;
-        idx_0 = sign(AAA) ==  0;
+        idx_0  = sign(AAA) ==  0;
 
         Q = bbb./AAA;
         U = Q; 
@@ -228,13 +228,20 @@ function [V, nr, nre] = lcon2vert(A, b, Aeq, beq, TOL, checkbounds, options)
         end
       
     else    
-        
-        if nargout > 1
-            [Zt, nr] = con2vert(AAA, bbb, TOL, checkbounds);
-        else
-            Zt = con2vert(AAA, bbb, TOL, checkbounds); 
+        % ╭───────────────────────────────────────╮
+        % │             Call con2vert             │
+        % ╰───────────────────────────────────────╯
+        try
+            if nargout > 1
+                [Zt, nr] = con2vert(AAA, bbb, TOL, checkbounds);
+            else
+                Zt = con2vert(AAA, bbb, TOL, checkbounds); 
+            end
+        catch caught_err
+            err = pwintz.Exception("lcon2vert:con2vert", "lcon2vert(A, b, Aeq, beq, TOL=%s, checkbounds=%s) failed due to an error in con2vert(AAA, bbb, TOL, checkbounds) with A=%D\nb'=%.2g\nAeq=%D\nbeq'=%.4g\n\nAAA=%D\nbbb'=%.4g", TOL,checkbounds, A, b, Aeq, beq, AAA, bbb');
+            caught_err = caught_err.addCause(err);
+            rethrow(caught_err);
         end
-    
     end
         
     if is_equality_constrained && ~isempty(Zt)
@@ -364,10 +371,13 @@ function [V, nr] = con2vert(A, b, TOL, checkbounds)
 
             faceVertices = polyhedron.lcon2vert(Amod, bmod, Aeq, beq, TOL, true);
             if isempty(faceVertices)
-                error("lcon2vert:FACE_VERTS_NOT_FOUND", 'Something''s wrong. Couldn''t find face vertices with relative tolerance %.2g (abs_tolerance = %.2g). Possibly polyhedron is unbounded. Amod = %s, bmod = %s, is_slack_zero = %s.', TOL, abs_tolerance, mat2str(Amod), mat2str(bmod), mat2str(is_slack_zero));
+                msg = pwintz.strings.format('Something''s wrong. Couldn''t find face vertices with relative tolerance %.2g (abs_tolerance = %.2g). Possibly polyhedron is unbounded.\nAmod = %D,\nbmod = %D\nis_slack_zero = %d.', TOL, abs_tolerance, Amod, bmod, is_slack_zero);
+                error("lcon2vert:FACE_VERTS_NOT_FOUND", msg);
             end
 
-            c     = faceVertices(1,:).';  % Take any vertex - find local recession cone vector
+
+            % Take any vertex - find local recession cone vector
+            c     = faceVertices(1,:).'; 
             slack = slackfun(c);
 
             abs_tolerance = max(abs(slack))*TOL;
@@ -393,26 +403,36 @@ function [V, nr] = con2vert(A, b, TOL, checkbounds)
 
             linetips = polyhedron.lcon2vert(A, b, Aeq2, beq2, TOL, 1);
 
-            if size(linetips, 1) < 2
+            if isempty(linetips) 
+                error("Failed to identify line segment through interior for A=%s, b=%s, Aeq2=%s, beq2=%s.", mat2str(A), mat2str(b), mat2str(Aeq2), mat2str(beq2));
+            elseif size(linetips, 1) < 2
                 warning('Failed to identify line segment through interior.');
                 warning('Possibly {x: Aeq*x = beq} has weak intersection with interior({x: Ax <= b}).');
             end
+            pwintz.assertions.assertAllFinite(linetips, name="linetips");
 
             lineCentroid = mean(linetips);% Relies on boundedness
-
             clear aa bb;
 
             c = lineCentroid(:);
             slack = slackfun(c);
+
+            pwintz.assertions.assertAllFinite(lineCentroid);
+            pwintz.assertions.assertAllFinite(c);
+            pwintz.assertions.assertAllFinite(slack);
         end
 
         b = slack;
+        pwintz.assertions.assertNoneEqual(slack, 0, "Some of the entries of slack are zero:\nA=%D\nb=%D", A, b)
     end
     %%% end Matt J initialization
     
+    pwintz.assertions.assertNoneEqual(b, 0, "Some of the entries of b are zero:\nA=%D\nb=%D", A, b)
     
     D = bsxfun(@rdivide, A, b); 
     
+    pwintz.assertions.assertAll(isfinite(D), "Some of the entries of D where not finite: %D\nA=%D\nb=%D", D, A, b)
+
     k = convhulln(D);
     nr = unique(k(:));
     

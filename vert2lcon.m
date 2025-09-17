@@ -68,16 +68,11 @@ function [A,b,Aeq,beq]=vert2lcon(V,tol)
       return
     end
     
-    
-
-    
-    
     p=V(1,:).';
     X=bsxfun(@minus,V.',p);
     
-    
-    %In the following, we need Q to be full column rank 
-    %and we prefer E compact.
+    % In the following, we need Q to be full column rank 
+    % and we prefer E compact.
     
     if M>N  %X is wide
         
@@ -86,27 +81,22 @@ function [A,b,Aeq,beq]=vert2lcon(V,tol)
                            
     else%X is tall, hence non-solid polytope
         
-     [Q, R, P]=qr(X);  %non-economy-QR so that Q is full-column rank.
-     
-     [~,E]=max(P);  %No way to get E compact. This is the alternative. 
-        clear P
+      [Q, R, P]=qr(X);  %non-economy-QR so that Q is full-column rank.
+      
+      [~,E]=max(P);  %No way to get E compact. This is the alternative. 
+      clear P;
     end
-    
-    
+      
    diagr = abs(diag(R));
 
-    
    if nnz(diagr)    
        
         %Rank estimation
         r = find(diagr >= tol*diagr(1), 1, 'last'); %rank estimation
     
-    
         iE=1:length(E);
         iE(E)=iE;
 
-       
-       
         Rsub=R(1:r,iE).';
 
         if r>1
